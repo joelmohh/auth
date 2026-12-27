@@ -57,10 +57,17 @@ const appSchema = new mongoose.Schema({
         }
     }],
     theme: {
-        primaryColor: { type: String, default: "#FFF"}, 
+        primaryColor: { type: String, default: "#FFF" },
         logoUrl: String,
         bannerUrl: String,
-        darkMode: { type: Boolean, default: true }
+        darkMode: { type: Boolean, default: true },
+        headline: { type: String, maxlength: 80 },
+        tagline: { type: String, maxlength: 160 },
+        supportUrl: { type: String, maxlength: 300 },
+        asideHeadline: { type: String, maxlength: 80 },
+        asideText: { type: String, maxlength: 240 },
+        asideCode: { type: Boolean, default: true },
+        asidePoints: [{ title: { type: String, maxlength: 40 }, text: { type: String, maxlength: 120 } }]
     },
     status: {
         type: String,

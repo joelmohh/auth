@@ -2,8 +2,8 @@ document.documentElement.dataset.bsTheme = 'dark';
 
 document.addEventListener('DOMContentLoaded', () => {
 
-    document.querySelectorAll('[data-bs-toggle="menu"]').forEach((btn) => {
-        const menu = btn.parentElement?.querySelector('.menu');
+    document.querySelectorAll('[data-menu-toggle]').forEach((btn) => {
+        const menu = btn.parentElement?.querySelector('.usermenu');
         if (!menu) return;
         btn.setAttribute('aria-haspopup', 'menu');
         btn.setAttribute('aria-expanded', 'false');
@@ -11,18 +11,18 @@ document.addEventListener('DOMContentLoaded', () => {
             e.stopPropagation();
             const open = menu.classList.toggle('open');
             btn.setAttribute('aria-expanded', String(open));
-            if (open) menu.querySelector('.menu-item')?.focus();
+            if (open) menu.querySelector('.usermenu-item')?.focus();
         });
         menu.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') { menu.classList.remove('open'); btn.focus(); }
         });
     });
     document.addEventListener('click', () => {
-        document.querySelectorAll('.menu.open').forEach((m) => m.classList.remove('open'));
+        document.querySelectorAll('.usermenu.open').forEach((m) => m.classList.remove('open'));
     });
 
-    document.querySelectorAll('[data-bs-toggle="drawer"]').forEach((btn) => {
-        const target = document.querySelector(btn.dataset.bsTarget || btn.getAttribute('data-bs-target'));
+    document.querySelectorAll('[data-nav-toggle]').forEach((btn) => {
+        const target = document.querySelector(btn.dataset.navTarget || btn.getAttribute('data-nav-target'));
         if (!(target instanceof HTMLDialogElement)) return;
         btn.addEventListener('click', () => target.showModal());
         target.addEventListener('click', (e) => { if (e.target === target) target.close(); });

@@ -1,12 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
-<%- include('../partials/head', { title: 'Your apps' }) %>
+<%- include('../partials/head', { title: 'Applications' }) %>
 <body data-page="apps">
   <%- include('partials/menu') %>
   <div class="layout">
-    <nav class="sidebar d-none lg:d-block" aria-label="Navigation">
-      <%- include('partials/sidebar') %>
-    </nav>
+    <nav class="sidebar" aria-label="Navigation"><%- include('partials/sidebar') %></nav>
     <main class="dashboard-main">
       <%- include('partials/app-directory') %>
     </main>
@@ -15,6 +13,6 @@
   <%- include('partials/app-dialogs') %>
   <%- include('partials/data') %>
   <%- include('../partials/scripts') %>
-  <script src="/js/dashboard.js"></script>
+  <script src="/js/dashboard.js?v=6"></script>
 </body>
 </html>

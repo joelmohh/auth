@@ -4,7 +4,10 @@ function getToastContainer() {
     let c = document.querySelector('.toast-container');
     if (!c) {
         c = document.createElement('div');
-        c.className = 'toast-container position-fixed top-0 end-0 p-3';
+        c.className = 'app-toast-container';
+        c.setAttribute('role', 'region');
+        c.setAttribute('aria-live', 'polite');
+        c.setAttribute('aria-label', 'Notifications');
         document.body.appendChild(c);
     }
     return c;
@@ -12,7 +15,7 @@ function getToastContainer() {
 
 function showToast(message, type = 'info', duration = 4000) {
     const t = document.createElement('div');
-    t.className = `toast show ${TOAST_TYPES[type] || TOAST_TYPES.info}`;
+    t.className = `app-toast show ${TOAST_TYPES[type] || TOAST_TYPES.info}`;
     t.setAttribute('role', type === 'error' ? 'alert' : 'status');
     t.tabIndex = 0;
     t.textContent = message || 'Something went wrong.';

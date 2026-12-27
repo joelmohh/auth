@@ -1,21 +1,32 @@
 <!DOCTYPE html>
 <html lang="en">
 <%- include('partials/head', { title: 'Privacy policy' }) %>
-<body>
-  <main class="container py-5" style="max-width:44rem">
-    <div class="mb-4"><%- include('partials/brand') %></div>
-    <h1 class="h3 mb-4">Privacy policy</h1>
-    <div class="card"><div class="card-body d-grid gap-3">
-      <p class="text-secondary mb-0">Last updated: November 2026. This is a starter template — replace it with your own policy before going to production.</p>
-      <h2 class="h6 mb-0">What we store</h2>
-      <p class="text-secondary mb-0">Your username, email and password (only as a cryptographic hash). Optional details such as phone, address, birth date and profile information are stored only if you provide them.</p>
-      <h2 class="h6 mb-0">What we share</h2>
-      <p class="text-secondary mb-0">Applications you authorize receive only the information covered by the permissions you accepted, and nothing else. We never share your password.</p>
-      <h2 class="h6 mb-0">Your control</h2>
-      <p class="text-secondary mb-0">From your account page you can review active sessions and authorized applications, export your data and delete your account.</p>
-    </div></div>
-    <p class="form-text mt-4"><a href="/signup">Back to sign up</a></p>
-  </main>
+<body class="auth-body" data-page="privacy">
+  <div class="doc-shell">
+    <header class="doc-top">
+      <%- include('partials/brand') %>
+      <a class="btn btn-text btn-sm" href="/signup"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to sign up</a>
+    </header>
+    <main class="doc-main">
+      <h1>Privacy policy</h1>
+      <p class="doc-meta">Last updated November 2026 · auth.joelmo.dev</p>
+
+      <section class="doc-section">
+        <h2>What we store</h2>
+        <p>Your username, email and password (only as a bcrypt hash). Optional details such as phone, address, birth date and profile fields are stored only if you provide them. Sessions record the browser and IP address they were created from so you can recognise them.</p>
+      </section>
+      <section class="doc-section">
+        <h2>What we share</h2>
+        <p>Applications you authorize receive only the fields covered by the scopes you accepted on the consent screen, and nothing else. Your password is never shared, and authorization codes are single-use.</p>
+      </section>
+      <section class="doc-section">
+        <h2>Your control</h2>
+        <p>From your account page you can review active sessions, revoke app authorizations, export everything stored about you as JSON, and delete the account. Deletion revokes every session and authorization.</p>
+      </section>
+
+      <nav class="doc-nav"><a href="/terms">Terms of service</a> · <a href="/login">Sign in</a></nav>
+    </main>
+  </div>
   <%- include('partials/scripts') %>
 </body>
 </html>

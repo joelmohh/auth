@@ -10,6 +10,7 @@ const AuthCode = require('../models/AuthCode')
 const RefreshTokens = require('../models/RefreshTokens')
 
 const { logError } = require('../modules/logs')
+const { appTheme } = require('../modules/dashboard/render')
 const { verifyToken, hashToken, issueAppTokens } = require('../modules/auth/session')
 const CODE_TTL = 10 * 60 * 1000
 
@@ -70,9 +71,17 @@ Router.get('/authorize', async (req, res) => {
             return res.status(400).json({ success: false, message: 'Invalid requested scopes.' })
         }
 
+        const session = req.cookies.refreshToken
+            ? await Session.exists({ refreshToken: hashToken(req.cookies.refreshToken), revokedAt: null, expiresAt: { $gt: new Date() }, appId: null })
+            : false
+        if (!session) {
+            const back = encodeURIComponent(req.originalUrl)
+            return res.redirect(`/login?redirect=${back}&client_id=${encodeURIComponent(client_id)}`)
+        }
 
         res.status(200).render('authorize', {
             app,
+            theme: appTheme(app),
             client_id,
             redirect_uri,
             scopes,
