@@ -5,7 +5,7 @@ const ALLOWED_PROVIDERS = []
 
 
 const fieldRules = {
-  email: body('email').isEmail().notEmpty().withMessage('Invalid or missing email.').normalizeEmail().isString(),
+  email: body('email').trim().toLowerCase().isEmail().notEmpty().withMessage('Invalid or missing email.').isString(),
   username: body('username').notEmpty().isString().trim().isLength({ max: 32, min: 3 }).withMessage('Invalid or empty username').toLowerCase(),
 
   password: body('password').notEmpty().isString().isLength({ min: 8, max: 128 }).withMessage('Invalid password length'),
@@ -34,7 +34,7 @@ const fieldRules = {
 
   userId: body('userId').isMongoId(),
 
-  currentPassword: body('currentPassowrd').notEmpty().isString().isLength({ max: 128 }).withMessage('Invalid password length'),
+  currentPassword: body('currentPassword').notEmpty().isString().isLength({ max: 128 }).withMessage('Invalid password length'),
 
   remember: body('remember').optional({ values: 'falsy' }).isBoolean({ loose: true }).withMessage("Invalid value"),
 

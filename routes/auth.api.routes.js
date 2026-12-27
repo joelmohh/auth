@@ -30,11 +30,9 @@ async function createOtpAndSend(userId, email, purpose) {
             otp.lastSentAt = Date.now()
             otp.tries = 0
 
-            await otp.save()
-                .then(() => {
-                    sendEmail(email, "Your auth code", `Your auth code is ${code}, and it will expire in 10 minutes.`)
-                });
-            return { success: true, messsage: "Otp code send successfully." }
+            await otp.save();
+            await sendEmail(email, "Your auth code", `Your auth code is ${code}, and it will expire in 10 minutes.`);
+            return { success: true, message: "Otp code sent successfully." }
         }
         await Otp.create({
             userId,
@@ -42,11 +40,10 @@ async function createOtpAndSend(userId, email, purpose) {
             purpose: purpose,
             expiresAt: new Date(otpExpiry),
             lastSentAt: Date.now()
-        }).then(() => {
-            sendEmail(email, "Your auth code", `Your auth code is ${code}, and it will expire in 10 minutes.`)
         });
+        await sendEmail(email, "Your auth code", `Your auth code is ${code}, and it will expire in 10 minutes.`);
 
-        return { success: true, messsage: "Otp code send successfully." }
+        return { success: true, message: "Otp code sent successfully." }
 
 
     } catch (error) {
@@ -80,6 +77,10 @@ Router.post('/login', async (req, res) => {
 
         if (user.status !== 'active') {
             return res.status(403).json({ success: false, message: "Authorization error, account not active" })
+        }
+
+        if (!user.password) {
+            return res.status(401).json({ success: false, message: "This account uses Google sign-in. Continue with Google instead." });
         }
 
         const isPasswordValid = await bcrypt.compare(password, user.password);
@@ -244,7 +245,17 @@ Router.post("/signup", async (req, res) => {
             return res.status(500).json({ success: false, message: "Failed to create user." });
         }
 
-        await createOtpAndSend(newUser._id, newUser.email, "verify_email");
+        try {
+            await createOtpAndSend(newUser._id, newUser.email, "verify_email");
+        } catch (mailError) {
+            logError(mailError);
+            return res.status(201).json({
+                success: true,
+                message: "Account created, but we could not send the verification code. Please request a new code.",
+                email: newUser.email,
+                requiresVerification: true,
+            });
+        }
 
         res.status(201).json({
             success: true,
@@ -460,7 +471,7 @@ Router.post('/reset-password', async (req, res) => {
             return res.status(404).json({ success: false, message: "Invalid otp" })
         }
         if (findOtp.expiresAt < Date.now()) {
-            return res.status(401).json({ success: true, message: "Expired otp, request a new one." })
+            return res.status(401).json({ success: false, message: "Expired otp, request a new one." })
         }
         if (findOtp.tries >= findOtp.maxTries) {
             return res.status(401).json({ success: false, message: "You have reached the maximun attempt" })
