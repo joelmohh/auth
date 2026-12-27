@@ -1,60 +1,96 @@
 <!DOCTYPE html>
 <html lang="en">
 <%- include('partials/head', { title: 'Authorize ' + app.name }) %>
-<body data-page="authorize">
-  <main class="container min-vh-100 d-flex align-items-center justify-content-center py-4">
-    <div class="card auth-card shadow w-100">
-      <div class="card-body p-4 p-md-5">
-        <div class="mb-4"><%- include('partials/brand') %></div>
+<%
+  const branding = typeof theme !== 'undefined' && theme ? theme : null;
+  const isPreview = typeof preview !== 'undefined' && preview;
+%>
+<body class="auth-body" data-page="authorize" data-appearance="<%= branding ? branding.mode : 'dark' %>"<%= isPreview ? ' data-preview="true"' : '' %>>
+  <%
+    const SCOPE_INFO = {
+      username: ['See your username', 'Your public @handle.', 'fa-at'],
+      email: ['See your email address', 'Includes whether it is verified.', 'fa-envelope'],
+      profile: ['See your profile', 'Display name, avatar, banner and bio.', 'fa-id-card'],
+      phone: ['See your phone number', 'Only if you added one.', 'fa-phone'],
+      address: ['See your address', 'Only if you added one.', 'fa-location-dot'],
+      birthDate: ['See your birth date', 'Only if you added one.', 'fa-cake-candles']
+    };
+    const targetHost = (() => { try { return new URL(redirect_uri).host; } catch { return redirect_uri; } })();
+    const targetOrigin = (() => { try { return new URL(redirect_uri).origin; } catch { return redirect_uri; } })();
+  %>
+  <div class="consent-shell">
+    <main class="consent-main">
+      <%- include('partials/brand') %>
 
-        <div class="d-flex align-items-center gap-3 mb-1">
-          <span class="avatar" style="width:2.5rem;height:2.5rem;font-size:1rem" aria-hidden="true"><%= app.name.slice(0, 2).toUpperCase() %></span>
-          <h1 class="h5 mb-0"><%= app.name %></h1>
+      <div class="consent-card">
+        <% if (branding && branding.banner) { %><div class="consent-hero" style="background-image:url('<%= branding.banner %>')" role="img" aria-label="<%= app.name %> banner"></div><% } %>
+        <div class="consent-app">
+          <span class="monogram monogram-lg" aria-hidden="true"><% if (branding && branding.logo) { %><img src="<%= branding.logo %>" alt=""><% } else { %><%= app.name.slice(0, 2).toUpperCase() %><% } %></span>
+          <div>
+            <div class="consent-app-name"><%= app.name %></div>
+            <div class="consent-app-host"><%= targetHost %></div>
+          </div>
         </div>
-        <p class="text-secondary mb-1">wants to access your account</p>
-        <p class="form-text mb-4">Signed in as <strong data-user-name>…</strong></p>
 
-        <hr class="my-4">
+        <h1 class="consent-title">Authorize <span><%= app.name %></span>?</h1>
+        <div class="consent-who">
+          <span class="avatar" data-user-initials aria-hidden="true">··</span>
+          <span>Signed in as <strong data-user-name>…</strong></span>
+          <span>·</span>
+          <a href="/dashboard/account">Manage account</a>
+        </div>
 
-        <h2 class="h6 mb-3">This will allow <%= app.name %> to:</h2>
-        <ul class="list-unstyled d-grid gap-3 mb-4">
-          <% const SCOPE_INFO = {
-            username: ['See your username', 'Your public @handle.'],
-            email: ['See your email address', 'Includes whether it is verified.'],
-            profile: ['See your profile', 'Display name, avatar, banner and bio.'],
-            phone: ['See your phone number', 'Only if you added one.'],
-            address: ['See your address', 'Only if you added one.'],
-            birthDate: ['See your birth date', 'Only if you added one.']
-          }; %>
-          <% scopes.forEach(function (scope) { const info = SCOPE_INFO[scope] || ['Access: ' + scope, '']; %>
-          <li class="d-flex gap-3">
-            <span class="check check-on" style="pointer-events:none" aria-hidden="true"></span>
-            <span>
-              <span class="d-block" style="font-size:.925rem;font-weight:500"><%= info[0] %></span>
-              <% if (info[1]) { %><span class="form-text"><%= info[1] %></span><% } %>
-            </span>
+        <ul class="scope-list">
+          <% scopes.forEach(function (scope) { const info = SCOPE_INFO[scope] || ['Access to ' + scope, '', 'fa-key']; %>
+          <li>
+            <span class="ico"><i class="fa-solid <%= info[2] %>" aria-hidden="true"></i></span>
+            <div>
+              <strong><%= info[0] %></strong>
+              <% if (info[1]) { %><span><%= info[1] %></span><% } %>
+            </div>
+            <i class="fa-solid fa-check tick" aria-hidden="true"></i>
           </li>
           <% }) %>
         </ul>
 
-        <hr class="my-4">
-
-        <p class="form-text mb-4">
-          Once you authorize, you will be redirected to
-          <strong class="mono"><%= new URL(redirect_uri).origin %></strong>.
-          You can revoke this access at any time from your account page.
+        <p class="consent-redirect">
+          After you authorize, you'll be sent back to <span class="mono"><%= targetOrigin %></span>. You can revoke this app from your account page at any time.
         </p>
 
-        <div class="d-flex gap-2 justify-content-end">
-          <button type="button" class="btn btn-outline theme-danger" id="denyBtn">Cancel</button>
-          <button type="button" class="btn theme-brand btn-solid" id="allowBtn">Authorize</button>
+        <div class="consent-actions">
+          <button type="button" class="btn btn-ghost btn-lg" id="denyBtn">Cancel</button>
+          <button type="button" class="btn btn-solid btn-lg" id="allowBtn">Authorize</button>
         </div>
+        <p class="consent-note">Only approve if you recognise <strong><%= app.name %></strong>.</p>
       </div>
-    </div>
-  </main>
+
+      <footer class="auth-foot">
+        <a href="/terms">Terms</a><span class="sep"></span><a href="/privacy">Privacy</a>
+        <% if (branding && branding.support) { %><span class="sep"></span><a href="<%= branding.support %>" rel="noopener">Support</a><% } %>
+        <span class="push mono">auth.joelmo.dev</span>
+      </footer>
+    </main>
+
+    <aside class="auth-aside">
+      <div class="auth-aside-inner">
+        <h2>What happens when you authorize.</h2>
+        <p><%= app.name %> gets an authorization code, exchanges it on its server for tokens, and can then read only the fields listed here.</p>
+        <div class="aside-code">
+          <div><span class="verb">redirect</span> <span class="path"><%= targetHost %></span></div>
+          <div><span class="verb">scopes</span> <span class="path"><%= scopes.join(' ') %></span></div>
+          <div class="note">PKCE challenge verified · code valid for 10 minutes, single use</div>
+        </div>
+        <ul class="aside-points">
+          <li><span class="ico"><i class="fa-solid fa-key" aria-hidden="true"></i></span><div><strong>No password is shared</strong><span><%= app.name %> never sees your password or your session cookie.</span></div></li>
+          <li><span class="ico"><i class="fa-solid fa-ban" aria-hidden="true"></i></span><div><strong>Revocable in one click</strong><span>Cutting access ends its tokens immediately, on the next request.</span></div></li>
+        </ul>
+      </div>
+    </aside>
+  </div>
 
   <%- include('partials/scripts') %>
   <script>
+    const PREVIEW = <%= typeof preview !== 'undefined' && preview ? 'true' : 'false' %>;
     document.addEventListener('DOMContentLoaded', async () => {
       const payload = {
         client_id: <%- JSON.stringify(client_id) %>,
@@ -66,8 +102,12 @@
       };
 
       const me = await Api.get('/api/me');
-      if (!me.success) return;
-      document.querySelector('[data-user-name]').textContent = me.data?.username || '';
+      if (me.success) {
+        const name = me.data?.username || '';
+        document.querySelector('[data-user-name]').textContent = name;
+        const initials = document.querySelector('[data-user-initials]');
+        if (initials) initials.textContent = name.slice(0, 2).toUpperCase() || '··';
+      }
 
       async function decide(decision, btn) {
         btn.disabled = true;
@@ -77,6 +117,14 @@
         showToast(r.message || 'Could not complete the authorization.', 'error');
       }
 
+      if (PREVIEW) {
+        ['allowBtn', 'denyBtn'].forEach((id) => { const btn = document.getElementById(id); btn.disabled = true; });
+        const bar = document.createElement('div');
+        bar.className = 'preview-bar';
+        bar.innerHTML = '<i class="fa-solid fa-eye" aria-hidden="true"></i> Preview of the consent screen <a href="/dashboard/apps">Back to the dashboard</a>';
+        document.body.append(bar);
+        return;
+      }
       document.getElementById('allowBtn').addEventListener('click', (e) => decide('allow', e.currentTarget));
       document.getElementById('denyBtn').addEventListener('click', (e) => decide('deny', e.currentTarget));
     });

@@ -4,118 +4,283 @@
 <body data-page="appSettings">
   <%- include('partials/menu') %>
   <div class="layout">
-    <nav class="sidebar d-none lg:d-block" aria-label="Navigation">
-      <%- include('partials/sidebar') %>
-    </nav>
+    <nav class="sidebar" aria-label="Navigation"><%- include('partials/sidebar') %></nav>
     <main class="dashboard-main">
-      <a href="/dashboard/apps" class="back-link mb-3"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to apps</a>
-      <h1 class="h4 mb-4">Settings — <span data-app-name><%= dashboard.selectedApp.name %></span></h1>
-
-      <div class="card mb-4"><div class="card-body">
-        <h2 class="h6 mb-3">General</h2>
-        <form id="generalForm" novalidate>
-          <div class="form-field">
-            <label for="sName" class="form-label">Name</label>
-            <input type="text" class="form-control" id="sName" name="name" required minlength="2" maxlength="64" value="<%= dashboard.selectedApp.name %>">
-            <div class="invalid-feedback">Enter a name (2–64 characters).</div>
-          </div>
-          <div class="form-field mt-3">
-            <label for="sDesc" class="form-label">Description</label>
-            <textarea class="form-control" id="sDesc" name="description" rows="2" maxlength="280"><%= dashboard.selectedApp.description || '' %></textarea>
-          </div>
-          <div class="form-field mt-3">
-            <label for="sStatus" class="form-label">Status</label>
-            <label class="status-toggle"><input type="checkbox" id="sStatus" name="status" role="switch" <%= dashboard.selectedApp.status === 'active' ? 'checked' : '' %>><span>App enabled</span></label>
-            <p class="form-text mt-1 mb-0">A disabled app cannot start new authorizations.</p>
-          </div>
-          <button type="submit" class="btn theme-brand btn-solid btn-sm mt-4">Save changes</button>
-        </form>
-      </div></div>
-
-      <div class="card mb-4"><div class="card-body">
-        <h2 class="h6 mb-1">Redirect URLs</h2>
-        <p class="form-text mb-3">Add each callback separately. HTTPS only, except localhost. Exact match, no wildcards or fragments. Up to 20 URLs.</p>
-        <form id="redirectsForm" novalidate>
-          <div id="redirectInputs" class="redirect-inputs"><% (dashboard.selectedApp.redirectUrls?.length ? dashboard.selectedApp.redirectUrls : ['']).forEach(url => { %><div class="redirect-row"><div class="form-field"><input type="url" class="form-control mono" value="<%= url %>" placeholder="https://yourapp.com/callback" aria-label="Redirect URL"></div><button type="button" class="btn btn-outline btn-sm">Remove</button></div><% }) %></div><button class="btn btn-outline btn-sm mt-3" type="button" id="addRedirect">Add redirect URL</button>
-          <button type="submit" class="btn theme-brand btn-solid btn-sm mt-3">Save redirect URLs</button>
-        </form>
-      </div></div>
-
-      <div class="card mb-4"><div class="card-body">
-        <h2 class="h6 mb-1">Scopes</h2>
-        <p class="form-text mb-3">The information this app is allowed to request from users.</p>
-        <form id="scopesForm">
-          <div class="d-flex flex-wrap gap-3" id="scopeChecks"><% ['username','email','profile','phone','address','birthDate'].forEach(scope => { %><div class="form-field"><input type="checkbox" class="check" id="scope-<%= scope %>" value="<%= scope %>" <%= dashboard.selectedApp.scopes?.includes(scope) ? 'checked' : '' %>><div class="form-field-content"><label for="scope-<%= scope %>"><%= scope %></label></div></div><% }) %></div>
-          <button type="submit" class="btn theme-brand btn-solid btn-sm mt-3">Save scopes</button>
-        </form>
-      </div></div>
-
-      <div class="card mb-4"><div class="card-body">
-        <h2 class="h6 mb-3">Appearance</h2>
-        <form id="appearanceForm" novalidate><div class="form-field mb-3"><label class="form-label" for="sLogoFile">App icon image file</label><input id="sLogoFile" class="form-control" type="file" accept="image/png,image/jpeg,image/webp"><button type="button" class="btn btn-outline btn-sm mt-2" data-image-upload="sLogo" data-image-field="logoUrl"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> Upload and save image</button><p class="form-text" data-image-status="sLogo" role="status">PNG, JPEG or WebP, 512 bytes to 5 MB. Upload saves immediately to Square Cloud Blob. Images are viewable by anyone with the image link.</p><label class="form-label" for="sLogo">App icon URL</label><input type="url" class="form-control" id="sLogo" maxlength="512" placeholder="https://…" value="<%= dashboard.selectedApp.theme?.logoUrl || '' %>"><div class="invalid-feedback">Use an HTTPS image URL.</div></div><div class="form-field mb-3"><label class="form-label" for="sBannerFile">App banner image file</label><input id="sBannerFile" class="form-control" type="file" accept="image/png,image/jpeg,image/webp"><button type="button" class="btn btn-outline btn-sm mt-2" data-image-upload="sBanner" data-image-field="bannerUrl"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> Upload and save image</button><p class="form-text" data-image-status="sBanner" role="status">PNG, JPEG or WebP, 512 bytes to 5 MB. Upload saves immediately to Square Cloud Blob. Images are viewable by anyone with the image link.</p><label class="form-label" for="sBanner">Banner URL</label><input type="url" class="form-control" id="sBanner" maxlength="512" placeholder="https://…" value="<%= dashboard.selectedApp.theme?.bannerUrl || '' %>"><div class="invalid-feedback">Use an HTTPS image URL.</div></div><div class="appearance-preview"><div class="app-banner" data-preview-banner><% if (h.imageUrl(dashboard.selectedApp.theme?.bannerUrl)) { %><img class="banner-image" src="<%= h.imageUrl(dashboard.selectedApp.theme.bannerUrl) %>" alt=""><% } %></div><span class="app-avatar" data-preview-avatar><%- include('partials/avatar', {name:dashboard.selectedApp.name, image:dashboard.selectedApp.theme?.logoUrl}) %></span><p class="form-text">Upload a file above, or use an HTTPS URL as fallback. Uploads save immediately.</p></div>
-          <div class="d-flex flex-wrap gap-3 align-items-end">
-            <div class="form-field">
-              <label for="sColor" class="form-label">Primary color</label>
-              <input type="color" class="form-control" id="sColor" style="width:4rem;height:2.5rem;padding:.25rem" value="<%= /^#[0-9a-f]{6}$/i.test(dashboard.selectedApp.theme?.primaryColor || '') ? dashboard.selectedApp.theme.primaryColor : '#f2b23e' %>">
-            </div>
-            <div class="form-field">
-              <input type="checkbox" class="check" id="sDark" <%= dashboard.selectedApp.theme?.darkMode !== false ? 'checked' : '' %>>
-              <div class="form-field-content"><label for="sDark">Dark mode on consent screen</label></div>
-            </div>
-          </div>
-          <button type="submit" class="btn theme-brand btn-solid btn-sm mt-3">Save appearance</button>
-        </form>
-      </div></div>
-
-      <div class="card danger-zone mb-4"><div class="card-body">
-        <h2 class="h6 mb-3" style="color:var(--danger)">Danger zone</h2>
-        <div class="d-flex flex-wrap gap-4 align-items-center justify-content-between mb-3">
-          <div>
-            <p class="mb-0 fw-semibold">Rotate client secret</p>
-            <p class="form-text mb-0">The current secret stops working immediately. The new one is shown once.</p>
-          </div>
-          <button class="btn btn-outline btn-sm" type="button" id="rotateBtn"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Rotate secret</button>
+      <a href="/dashboard/apps" class="back-link"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Applications</a>
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">Settings</h1>
+          <p class="page-sub"><span data-app-name><%= dashboard.selectedApp.name %></span></p>
         </div>
-        <hr>
-        <div class="d-flex flex-wrap gap-4 align-items-center justify-content-between mt-3">
-          <div>
-            <p class="mb-0 fw-semibold">Delete this app</p>
-            <p class="form-text mb-0">Removes the app, its authorizations and tokens. This cannot be undone.</p>
-          </div>
-          <button class="btn btn-outline theme-danger btn-sm" type="button" id="deleteBtn"><i class="fa-regular fa-trash-can" aria-hidden="true"></i> Delete app</button>
+        <div class="page-actions">
+          <a class="btn btn-ghost btn-sm" href="/dashboard/apps/<%= dashboard.selectedApp._id %>"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Details</a>
+          <a class="btn btn-ghost btn-sm" href="/dashboard/apps/<%= dashboard.selectedApp._id %>/users"><i class="fa-solid fa-users" aria-hidden="true"></i> Users</a>
         </div>
-      </div></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="stack">
+          <section class="card">
+            <div class="panel-head"><h2 class="panel-title">General</h2></div>
+            <div class="card-body">
+              <form id="generalForm" novalidate>
+                <div class="field-group">
+                  <div class="form-field">
+                    <label for="sName">Name</label>
+                    <input type="text" class="form-control" id="sName" name="name" required minlength="2" maxlength="64" value="<%= dashboard.selectedApp.name %>">
+                    <div class="invalid-feedback">Enter a name (2–64 characters).</div>
+                  </div>
+                  <div class="form-field">
+                    <label for="sDesc">Description</label>
+                    <textarea class="form-control" id="sDesc" name="description" rows="2" maxlength="280" placeholder="What this app is for"><%= dashboard.selectedApp.description || '' %></textarea>
+                  </div>
+                  <div class="form-field">
+                    <label for="sStatus">Status</label>
+                    <label class="toggle">
+                      <input type="checkbox" id="sStatus" name="status" role="switch" <%= dashboard.selectedApp.status === 'active' ? 'checked' : '' %>>
+                      <span>Accepting authorizations</span>
+                    </label>
+                    <p class="form-text mt-1">A disabled app cannot start new authorizations.</p>
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-solid btn-sm mt-3">Save changes</button>
+              </form>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Redirect URLs</h2>
+                <p class="panel-sub">HTTPS only, except localhost. Exact match, no wildcards or fragments. Up to 20.</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <form id="redirectsForm" novalidate>
+                <div id="redirectInputs" class="redirect-inputs">
+                  <% (dashboard.selectedApp.redirectUrls?.length ? dashboard.selectedApp.redirectUrls : ['']).forEach(url => { %>
+                  <div class="redirect-row">
+                    <div class="form-field"><input type="url" class="form-control" value="<%= url %>" placeholder="https://yourapp.com/callback" aria-label="Redirect URL"></div>
+                    <button type="button" class="btn btn-ghost btn-sm" aria-label="Remove redirect URL"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                  </div>
+                  <% }) %>
+                </div>
+                <div class="d-flex gap-2 mt-3">
+                  <button class="btn btn-ghost btn-sm" type="button" id="addRedirect"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add URL</button>
+                  <button type="submit" class="btn btn-solid btn-sm">Save redirect URLs</button>
+                </div>
+              </form>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Scopes</h2>
+                <p class="panel-sub">The information this app may request from users.</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <form id="scopesForm">
+                <div class="scope-checks" id="scopeChecks">
+                  <% ['username','email','profile','phone','address','birthDate'].forEach(scope => { %>
+                  <label class="scope-check">
+                    <input type="checkbox" class="check" id="scope-<%= scope %>" value="<%= scope %>" <%= dashboard.selectedApp.scopes?.includes(scope) ? 'checked' : '' %>>
+                    <span><%= scope %></span>
+                  </label>
+                  <% }) %>
+                </div>
+                <button type="submit" class="btn btn-solid btn-sm mt-3">Save scopes</button>
+              </form>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Appearance</h2>
+                <p class="panel-sub">Branding applied to this app's sign-in and consent screens.</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <form id="appearanceForm" novalidate>
+                <div class="appearance-preview" data-preview-root data-appearance="<%= dashboard.selectedApp.theme?.darkMode === false ? 'light' : 'dark' %>">
+                  <div class="preview-auth">
+                    <div class="preview-brand">
+                      <span class="monogram" data-preview-avatar><%- include('partials/avatar', {name:dashboard.selectedApp.name, image:dashboard.selectedApp.theme?.logoUrl}) %></span>
+                      <span class="preview-appname" data-preview-name><%= dashboard.selectedApp.name %></span>
+                    </div>
+                    <div class="preview-headline" data-preview-headline><%= dashboard.selectedApp.theme?.headline || 'Sign in' %></div>
+                    <div class="preview-tagline" data-preview-tagline><%= dashboard.selectedApp.theme?.tagline || 'Continue with your Auth Central account.' %></div>
+                    <span class="preview-cta" data-preview-cta>Continue</span>
+                  </div>
+                  <div class="app-banner" data-preview-banner><% if (h.imageUrl(dashboard.selectedApp.theme?.bannerUrl)) { %><img class="banner-image" src="<%= h.imageUrl(dashboard.selectedApp.theme.bannerUrl) %>" alt=""><% } %></div>
+                </div>
+                <div class="preview-links">
+                  <a class="btn btn-ghost btn-sm" href="/dashboard/apps/<%= dashboard.selectedApp._id %>/preview" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Preview sign-in</a>
+                  <a class="btn btn-ghost btn-sm" href="/dashboard/apps/<%= dashboard.selectedApp._id %>/preview?kind=consent" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Preview consent</a>
+                </div>
+                <div class="field-group">
+                  <div class="form-field">
+                    <label for="sHeadline">Sign-in headline</label>
+                    <input type="text" class="form-control" id="sHeadline" maxlength="80" placeholder="Sign in" value="<%= dashboard.selectedApp.theme?.headline || '' %>">
+                    <p class="form-text">Shown as the title on the sign-in and consent screens. Leave empty to use the default.</p>
+                  </div>
+                  <div class="form-field">
+                    <label for="sTagline">Sign-in description</label>
+                    <textarea class="form-control" id="sTagline" rows="2" maxlength="160" placeholder="Continue with your Auth Central account."><%= dashboard.selectedApp.theme?.tagline || '' %></textarea>
+                    <p class="form-text">One line under the title, up to 160 characters.</p>
+                  </div>
+                  <div class="form-field">
+                    <label for="sSupport">Support link</label>
+                    <input type="url" class="form-control mono" id="sSupport" maxlength="300" placeholder="https://help.yourapp.com" value="<%= dashboard.selectedApp.theme?.supportUrl || '' %>">
+                    <div class="invalid-feedback">Use an HTTPS URL.</div>
+                    <p class="form-text">Adds a "Support" link in the footer of the sign-in and consent screens.</p>
+                  </div>
+                </div>
+                <div class="field-group mt-3">
+                  <div class="form-field">
+                    <label for="sAsideHeadline">Panel headline</label>
+                    <input type="text" class="form-control" id="sAsideHeadline" maxlength="80" placeholder="One identity for every app you ship." value="<%= dashboard.selectedApp.theme?.asideHeadline || '' %>">
+                  </div>
+                  <div class="form-field">
+                    <label for="sAsideText">Panel description</label>
+                    <textarea class="form-control" id="sAsideText" rows="2" maxlength="240" placeholder="Auth Central handles sign-up, sessions and OAuth2 consent…"><%= dashboard.selectedApp.theme?.asideText || '' %></textarea>
+                  </div>
+                  <div class="form-field">
+                    <label class="toggle">
+                      <input type="checkbox" id="sAsideCode" <%= dashboard.selectedApp.theme?.asideCode === false ? '' : 'checked' %>>
+                      <span>Show the endpoint card</span>
+                    </label>
+                  </div>
+                  <div class="form-field">
+                    <span class="form-label">Panel bullets</span>
+                    <div class="aside-points-editor">
+                      <% [0,1,2].forEach(function (index) { const point = (dashboard.selectedApp.theme?.asidePoints || [])[index] || {}; %>
+                      <div class="aside-point-row">
+                        <input type="text" class="form-control" data-aside-title="<%= index %>" maxlength="40" placeholder="Bullet <%= index + 1 %> title" aria-label="Panel bullet <%= index + 1 %> title" value="<%= point.title || '' %>">
+                        <input type="text" class="form-control" data-aside-text="<%= index %>" maxlength="120" placeholder="Short description" aria-label="Panel bullet <%= index + 1 %> description" value="<%= point.text || '' %>">
+                      </div>
+                      <% }) %>
+                    </div>
+                    <p class="form-text">Up to 3 bullets. Empty rows are skipped; with none filled the default bullets are used.</p>
+                  </div>
+                </div>
+                <div class="aside-preview" data-preview-aside>
+                  <div class="aside-preview-label">Right panel preview</div>
+                  <div class="aside-preview-headline" data-aside-preview-headline></div>
+                  <div class="aside-preview-text" data-aside-preview-text></div>
+                  <div class="aside-preview-code" data-aside-preview-code>GET /oauth/authorize · POST /oauth/token</div>
+                  <ul class="aside-preview-points" data-aside-preview-points></ul>
+                </div>
+                <div class="field-group mt-3">
+                  <div class="form-field">
+                    <label for="sLogoFile">Icon image</label>
+                    <div class="upload-row">
+                      <input id="sLogoFile" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp">
+                      <label class="btn btn-ghost btn-sm" for="sLogoFile"><i class="fa-solid fa-image" aria-hidden="true"></i> Choose file</label>
+                      <span class="file-name" data-file-name="sLogoFile">No file selected</span>
+                      <button type="button" class="btn btn-outline btn-sm" data-image-upload="sLogo" data-image-field="logoUrl"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> Upload</button>
+                    </div>
+                    <p class="form-text" data-image-status="sLogo" role="status">PNG, JPEG or WebP, 512 bytes to 5 MB. Uploads save immediately to Square Cloud Blob.</p>
+                    <label for="sLogo" style="margin-top:.6rem">Icon URL</label>
+                    <input type="url" class="form-control mono" id="sLogo" maxlength="512" placeholder="https://…" value="<%= dashboard.selectedApp.theme?.logoUrl || '' %>">
+                    <div class="invalid-feedback">Use an HTTPS image URL.</div>
+                  </div>
+                  <div class="form-field">
+                    <label for="sBannerFile">Banner image</label>
+                    <div class="upload-row">
+                      <input id="sBannerFile" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp">
+                      <label class="btn btn-ghost btn-sm" for="sBannerFile"><i class="fa-solid fa-image" aria-hidden="true"></i> Choose file</label>
+                      <span class="file-name" data-file-name="sBannerFile">No file selected</span>
+                      <button type="button" class="btn btn-outline btn-sm" data-image-upload="sBanner" data-image-field="bannerUrl"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> Upload</button>
+                    </div>
+                    <p class="form-text" data-image-status="sBanner" role="status">PNG, JPEG or WebP, 512 bytes to 5 MB. Uploads save immediately to Square Cloud Blob.</p>
+                    <label for="sBanner" style="margin-top:.6rem">Banner URL</label>
+                    <input type="url" class="form-control mono" id="sBanner" maxlength="512" placeholder="https://…" value="<%= dashboard.selectedApp.theme?.bannerUrl || '' %>">
+                    <div class="invalid-feedback">Use an HTTPS image URL.</div>
+                  </div>
+                  <div class="d-flex flex-wrap gap-4 align-items-end">
+                    <div class="form-field">
+                      <label for="sColor">Accent color</label>
+                      <div class="color-field">
+                        <input type="color" class="form-control" id="sColor" value="<%= /^#[0-9a-f]{6}$/i.test(dashboard.selectedApp.theme?.primaryColor || '') ? dashboard.selectedApp.theme.primaryColor : '#f2b23e' %>">
+                        <span class="mono" style="color:var(--text-3);font-size:.74rem" data-color-value><%= /^#[0-9a-f]{6}$/i.test(dashboard.selectedApp.theme?.primaryColor || '') ? dashboard.selectedApp.theme.primaryColor : '#f2b23e' %></span>
+                      </div>
+                      <p class="form-text">Buttons, links and focus rings on the auth screens.</p>
+                    </div>
+                    <div class="form-field">
+                      <span class="form-label">Appearance</span>
+                      <div class="segmented" role="radiogroup" aria-label="Sign-in appearance">
+                        <label><input type="radio" name="sMode" value="dark" <%= dashboard.selectedApp.theme?.darkMode === false ? '' : 'checked' %>><span>Dark</span></label>
+                        <label><input type="radio" name="sMode" value="light" <%= dashboard.selectedApp.theme?.darkMode === false ? 'checked' : '' %>><span>Light</span></label>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-solid btn-sm mt-3">Save appearance</button>
+              </form>
+            </div>
+          </section>
+        </div>
+
+        <div class="side-col">
+          <section class="card danger-zone">
+            <div class="panel-head"><h2 class="panel-title" style="color:var(--danger)">Danger zone</h2></div>
+            <div class="card-body">
+              <div class="danger-row">
+                <div>
+                  <strong>Rotate client secret</strong>
+                  <p>The current secret stops working immediately. The new one is shown once.</p>
+                </div>
+                <button class="btn btn-ghost btn-sm" type="button" id="rotateBtn"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Rotate</button>
+              </div>
+              <div class="danger-row">
+                <div>
+                  <strong>Delete this app</strong>
+                  <p>Removes the app, its authorizations and tokens. This cannot be undone.</p>
+                </div>
+                <button class="btn btn-outline theme-danger btn-sm" type="button" id="deleteBtn"><i class="fa-regular fa-trash-can" aria-hidden="true"></i> Delete</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
     </main>
   </div>
 
   <dialog class="card" id="secretDialog" aria-labelledby="rotTitle">
-    <div class="card-body p-4">
-      <h2 class="h5 mb-2" id="rotTitle">New client secret</h2>
-      <p class="text-secondary">Copy it now. It will not be shown again.</p>
-      <label class="form-label" for="newSecret">Client secret</label>
-      <input class="form-control mono mb-4" id="newSecret" readonly>
-      <div class="d-flex justify-content-end gap-2">
-        <button type="button" class="btn btn-outline" id="copyNewSecret">Copy secret</button>
-        <button type="button" class="btn theme-brand btn-solid" data-close>Done</button>
+    <div class="dialog-head"><h2 id="rotTitle">New client secret</h2></div>
+    <div class="dialog-body">
+      <p class="form-text">Copy it now. It will not be shown again.</p>
+      <div class="form-field mt-3">
+        <label for="newSecret">Client secret</label>
+        <input class="form-control mono" id="newSecret" readonly>
       </div>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn btn-outline" id="copyNewSecret"><i class="fa-regular fa-copy" aria-hidden="true"></i> Copy secret</button>
+      <button type="button" class="btn btn-solid" data-close>Done</button>
     </div>
   </dialog>
 
   <dialog class="card" id="deleteDialog" aria-labelledby="delTitle">
-    <div class="card-body p-4">
-      <h2 class="h5 mb-2" id="delTitle">Delete app?</h2>
-      <p class="text-secondary">This permanently deletes the app, every user authorization and all tokens. Type the app name to confirm.</p>
-      <label class="form-label" for="deleteConfirm">App name</label>
-      <input class="form-control mb-4" id="deleteConfirm" autocomplete="off">
-      <div class="d-flex justify-content-end gap-2">
-        <button type="button" class="btn btn-text" data-close>Cancel</button>
-        <button type="button" class="btn theme-danger btn-solid" id="confirmDelete" disabled>Delete permanently</button>
+    <div class="dialog-head"><h2 id="delTitle">Delete application?</h2></div>
+    <div class="dialog-body">
+      <p class="form-text">This permanently deletes the app, every user authorization and all tokens. Type the app name to confirm.</p>
+      <div class="form-field mt-3">
+        <label for="deleteConfirm">App name</label>
+        <input class="form-control" id="deleteConfirm" autocomplete="off" placeholder="<%= dashboard.selectedApp.name %>">
       </div>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn btn-text" data-close>Cancel</button>
+      <button type="button" class="btn btn-solid theme-danger" id="confirmDelete" disabled>Delete permanently</button>
     </div>
   </dialog>
 
   <%- include('partials/data') %>
   <%- include('../partials/scripts') %>
-  <script src="/js/dashboard.js"></script>
+  <script src="/js/dashboard.js?v=6"></script>
 </body>
 </html>

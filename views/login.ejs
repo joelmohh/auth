@@ -1,47 +1,86 @@
 <!DOCTYPE html>
 <html lang="en">
 <%- include('partials/head', { title: 'Sign in' }) %>
-<body data-page="login">
-  <main class="container min-vh-100 d-flex align-items-center justify-content-center py-4">
-    <div class="card auth-card shadow w-100">
-      <div class="card-body p-4 p-md-5">
-        <div class="mb-4"><%- include('partials/brand') %></div>
-
+<%
+  const branding = typeof theme !== 'undefined' && theme ? theme : null;
+  const brandedApp = typeof app !== 'undefined' && app ? app : null;
+  const isPreview = typeof preview !== 'undefined' && preview;
+%>
+<body class="auth-body" data-page="login" data-appearance="<%= branding ? branding.mode : 'dark' %>"<%= isPreview ? ' data-preview="true"' : '' %>>
+  <div class="auth-shell">
+    <main class="auth-main">
+      <% if (brandedApp) { %>
+      <div class="auth-brandline">
+        <% if (branding && branding.logo) { %><img class="auth-logo" src="<%= branding.logo %>" alt=""><% } else { %><%- include('partials/brand') %><% } %>
+        <span class="auth-appname"><%= brandedApp.name %></span>
+      </div>
+      <% } else { %>
+      <%- include('partials/brand') %>
+      <% } %>
+      <div class="auth-form">
         <div id="loginView">
-          <h1 class="h4 mb-1">Sign in</h1>
-          <p class="text-secondary mb-4">Welcome back! Sign in to continue.</p>
-
-          <a href="/api/auth/google" class="btn btn-outline w-100" data-google-login>
-            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#EA4335" d="M12 5.04c1.62 0 3.06.56 4.2 1.64l3.12-3.12C17.46 1.8 14.96.75 12 .75 7.4.75 3.44 3.4 1.53 7.26l3.66 2.84C6.06 7.09 8.8 5.04 12 5.04z"/><path fill="#4285F4" d="M23.25 12.26c0-.79-.07-1.54-.2-2.26H12v4.51h6.32c-.27 1.48-1.11 2.68-2.37 3.5l3.62 2.81c2.12-1.96 3.68-4.85 3.68-8.56z"/><path fill="#FBBC05" d="M5.19 14.29a7.15 7.15 0 0 1 0-4.58L1.53 6.87a11.26 11.26 0 0 0 0 10.26l3.66-2.84z"/><path fill="#34A853" d="M12 23.25c3.04 0 5.6-1 7.46-2.72l-3.62-2.81c-1 .68-2.3 1.08-3.84 1.08-3.2 0-5.94-2.05-6.81-4.87l-3.66 2.84C3.44 20.6 7.4 23.25 12 23.25z"/></svg>
-            Continue with Google
-          </a>
-          <div class="divider my-4">or</div>
+          <h1 class="auth-title"><%= branding && branding.headline ? branding.headline : 'Sign in' %></h1>
+          <p class="auth-lede"><%= branding && branding.tagline ? branding.tagline : (brandedApp ? 'Continue to ' + brandedApp.name + ' with your Auth Central account.' : 'Use your Auth Central account to continue.') %></p>
 
           <form id="loginForm" novalidate>
             <div class="form-field">
-              <label for="email" class="form-label">Email address</label>
+              <label for="email">Email address</label>
               <input type="email" class="form-control" id="email" name="email" required autocomplete="email" placeholder="you@example.com">
               <div class="invalid-feedback">Enter a valid email address.</div>
             </div>
-            <div class="form-field mt-4">
+            <div class="form-field mt-3">
               <div class="d-flex justify-content-between align-items-baseline">
-                <label for="password" class="form-label">Password</label>
+                <label for="password">Password</label>
                 <a class="form-text" href="/reset-password">Forgot password?</a>
               </div>
-              <input type="password" class="form-control" id="password" name="password" required autocomplete="current-password" placeholder="Enter your password">
+              <input type="password" class="form-control" id="password" name="password" required autocomplete="current-password" placeholder="Your password">
               <div class="invalid-feedback">Enter your password.</div>
             </div>
-            <button type="submit" class="btn theme-brand btn-solid w-100 mt-4">Continue</button>
+            <button type="submit" class="btn btn-solid btn-lg w-100 mt-4">Continue</button>
           </form>
 
-          <p class="form-text text-center mt-4 mb-0">Don't have an account? <a href="/signup">Sign up</a></p>
+          <div class="divider my-4">or</div>
+
+          <a href="/api/auth/google" class="btn btn-outline btn-lg w-100" data-google-login>
+            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="#EA4335" d="M12 5.04c1.62 0 3.06.56 4.2 1.64l3.12-3.12C17.46 1.8 14.96.75 12 .75 7.4.75 3.44 3.4 1.53 7.26l3.66 2.84C6.06 7.09 8.8 5.04 12 5.04z"/><path fill="#4285F4" d="M23.25 12.26c0-.79-.07-1.54-.2-2.26H12v4.51h6.32c-.27 1.48-1.11 2.68-2.37 3.5l3.62 2.81c2.12-1.96 3.68-4.85 3.68-8.56z"/><path fill="#FBBC05" d="M5.19 14.29a7.15 7.15 0 0 1 0-4.58L1.53 6.87a11.26 11.26 0 0 0 0 10.26l3.66-2.84z"/><path fill="#34A853" d="M12 23.25c3.04 0 5.6-1 7.46-2.72l-3.62-2.81c-1 .68-2.3 1.08-3.84 1.08-3.2 0-5.94-2.05-6.81-4.87l-3.66 2.84C3.44 20.6 7.4 23.25 12 23.25z"/></svg>
+            Continue with Google
+          </a>
+
+          <p class="auth-switch">New here? <a href="/signup">Create an account</a></p>
         </div>
 
-        <%- include('partials/otp' , { label: 'Verify' }) %>
+        <%- include('partials/otp', { label: 'Verify' }) %>
       </div>
-    </div>
-  </main>
+
+      <footer class="auth-foot">
+        <a href="/terms">Terms</a><span class="sep"></span><a href="/privacy">Privacy</a>
+        <% if (branding && branding.support) { %><span class="sep"></span><a href="<%= branding.support %>" rel="noopener">Support</a><% } %>
+        <span class="push mono">auth.joelmo.dev</span>
+      </footer>
+    </main>
+
+    <aside class="auth-aside<%= branding && branding.banner ? ' has-banner' : '' %>"<% if (branding && branding.banner) { %> style="background-image:url('<%= branding.banner %>')"<% } %>>
+      <div class="auth-aside-inner">
+        <h2><%= branding ? branding.aside.headline : 'One identity for every app you ship.' %></h2>
+        <p><%= branding ? branding.aside.text : 'Auth Central handles sign-up, sessions and OAuth2 consent, so each of your apps asks for the scopes it needs and nothing more.' %></p>
+        <% if (!branding || branding.aside.showCode) { %>
+        <div class="aside-code">
+          <div><span class="verb">GET</span> <span class="path">/oauth/authorize</span></div>
+          <div><span class="verb">POST</span> <span class="path">/oauth/token</span></div>
+          <div><span class="verb">GET</span> <span class="path">/oauth/userinfo</span></div>
+          <div class="note">authorization code · PKCE S256 · rotating refresh tokens</div>
+        </div>
+        <% } %>
+        <ul class="aside-points">
+          <% (branding ? branding.aside.points : [{title:'You approve each scope',text:'Apps only receive the fields you allow on the consent screen.'},{title:'Refresh tokens rotate',text:'A reused token revokes the whole chain, so a leak stays contained.'},{title:'Access is revocable',text:'Every session and app authorization can be cut from your account page.'}]).forEach(function (point, index) { %>
+          <li><span class="ico"><i class="fa-solid <%= ['fa-fingerprint','fa-rotate','fa-right-from-bracket'][index] || 'fa-check' %>" aria-hidden="true"></i></span><div><strong><%= point.title %></strong><% if (point.text) { %><span><%= point.text %></span><% } %></div></li>
+          <% }) %>
+        </ul>
+      </div>
+    </aside>
+  </div>
+  <% if (isPreview) { %><div class="preview-bar"><i class="fa-solid fa-eye" aria-hidden="true"></i> Preview of the sign-in screen<% if (brandedApp) { %> for <%= brandedApp.name %><% } %> <a href="/dashboard/apps">Back to the dashboard</a></div><% } %>
   <%- include('partials/scripts') %>
-  <script src="/js/auth.js"></script>
+  <script src="/js/auth.js?v=6"></script>
 </body>
 </html>

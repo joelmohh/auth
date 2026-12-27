@@ -136,6 +136,75 @@ Router.get('/:id', verifyPortalToken, async (req, res) => {
     }
 })
 
+const THEME_FIELDS = ['primaryColor', 'logoUrl', 'bannerUrl', 'supportUrl', 'headline', 'tagline', 'darkMode', 'asideHeadline', 'asideText', 'asideCode', 'asidePoints'];
+
+function httpsUrl(value) {
+    if (typeof value !== 'string') return null;
+    const raw = value.trim();
+    if (!raw) return '';
+    if (raw.length > 512) return null;
+    try { const url = new URL(raw); return url.protocol === 'https:' ? url.href : null; } catch { return null; }
+}
+
+function cleanTheme(input) {
+    if (!input || typeof input !== 'object' || Array.isArray(input)) return { error: 'Invalid theme payload.' };
+    const out = {};
+    if (input.primaryColor !== undefined) {
+        const color = String(input.primaryColor).trim();
+        if (!/^#[0-9a-f]{6}$/i.test(color)) return { error: 'Use a 6-digit hex color such as #f2b23e.' };
+        out.primaryColor = color.toLowerCase();
+    }
+    for (const field of ['logoUrl', 'bannerUrl', 'supportUrl']) {
+        if (input[field] === undefined) continue;
+        const url = httpsUrl(input[field]);
+        if (url === null) return { error: `Invalid ${field === 'supportUrl' ? 'support' : field === 'logoUrl' ? 'logo' : 'banner'} URL. Use HTTPS.` };
+        out[field] = url;
+    }
+    if (input.headline !== undefined) {
+        const headline = String(input.headline).trim();
+        if (headline.length > 80) return { error: 'Headline is limited to 80 characters.' };
+        out.headline = headline;
+    }
+    if (input.tagline !== undefined) {
+        const tagline = String(input.tagline).trim();
+        if (tagline.length > 160) return { error: 'Tagline is limited to 160 characters.' };
+        out.tagline = tagline;
+    }
+    if (input.darkMode !== undefined) {
+        if (typeof input.darkMode !== 'boolean') return { error: 'Invalid appearance mode.' };
+        out.darkMode = input.darkMode;
+    }
+    if (input.asideHeadline !== undefined) {
+        const value = String(input.asideHeadline).trim();
+        if (value.length > 80) return { error: 'Panel headline is limited to 80 characters.' };
+        out.asideHeadline = value;
+    }
+    if (input.asideText !== undefined) {
+        const value = String(input.asideText).trim();
+        if (value.length > 240) return { error: 'Panel description is limited to 240 characters.' };
+        out.asideText = value;
+    }
+    if (input.asideCode !== undefined) {
+        if (typeof input.asideCode !== 'boolean') return { error: 'Invalid endpoint card setting.' };
+        out.asideCode = input.asideCode;
+    }
+    if (input.asidePoints !== undefined) {
+        if (!Array.isArray(input.asidePoints) || input.asidePoints.length > 3) return { error: 'Add up to 3 panel bullets.' };
+        const points = [];
+        for (const point of input.asidePoints) {
+            if (!point || typeof point !== 'object') return { error: 'Invalid panel bullet.' };
+            const title = String(point.title || '').trim();
+            const text = String(point.text || '').trim();
+            if (title.length > 40) return { error: 'Bullet titles are limited to 40 characters.' };
+            if (text.length > 120) return { error: 'Bullet text is limited to 120 characters.' };
+            if (title || text) points.push({ title, text });
+        }
+        out.asidePoints = points;
+    }
+    for (const key of Object.keys(input)) if (!THEME_FIELDS.includes(key)) return { error: `Unknown appearance field: ${key}.` };
+    return { value: out };
+}
+
 Router.patch('/:id', verifyPortalToken, async (req, res) => {
     try {
 
@@ -162,8 +231,13 @@ Router.patch('/:id', verifyPortalToken, async (req, res) => {
         }
 
         const updates = {}
-        for (const [key, value] of Object.entries({ name, description, redirectUrls, scopes, providers, theme, status })) {
+        for (const [key, value] of Object.entries({ name, description, redirectUrls, scopes, providers, status })) {
             if (value !== undefined) updates[key] = value
+        }
+        if (theme !== undefined) {
+            const cleaned = cleanTheme(theme)
+            if (cleaned.error) return res.status(400).json({ success: false, message: cleaned.error })
+            for (const [key, value] of Object.entries(cleaned.value)) updates[`theme.${key}`] = value
         }
 
         const app = await App.findOneAndUpdate(

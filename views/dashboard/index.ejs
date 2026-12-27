@@ -4,36 +4,116 @@
 <body data-page="dashboard">
   <%- include('partials/menu') %>
   <div class="layout">
-    <nav class="sidebar d-none lg:d-block" aria-label="Navigation">
-      <%- include('partials/sidebar') %>
-    </nav>
+    <nav class="sidebar" aria-label="Navigation"><%- include('partials/sidebar') %></nav>
     <main class="dashboard-main">
-      <h1 class="h4 mb-4">Overview</h1>
-      <div class="grid row-gap-4 mb-4">
-        <div class="g-col-12 md:g-col-4"><div class="card"><div class="card-body">
-          <p class="text-secondary mb-1">Apps</p><p class="h3 mb-0" data-stat="apps"><%= dashboard.apps.length %></p>
-        </div></div></div>
-        <div class="g-col-12 md:g-col-4"><div class="card"><div class="card-body">
-          <p class="text-secondary mb-1">Active apps</p><p class="h3 mb-0" data-stat="active"><%= dashboard.apps.filter(app => app.status === 'active').length %></p>
-        </div></div></div>
-        <div class="g-col-12 md:g-col-4"><div class="card"><div class="card-body">
-          <p class="text-secondary mb-1">Providers enabled</p><p class="h3 mb-0" data-stat="providers"><%= dashboard.apps.reduce((sum, app) => sum + (app.providers || []).filter(provider => provider.enabled).length, 0) %></p>
-        </div></div></div>
-      </div>
-      <div class="card mb-4" id="onboarding" <%= dashboard.apps.length ? 'hidden' : '' %>>
-        <div class="card-body">
-          <h2 class="h6 mb-1">Get started</h2>
-          <p class="text-secondary">Create an app to get a client ID and secret, then point it to <span class="mono">/oauth/authorize</span> to start signing users in.</p>
-          <a class="btn theme-brand btn-solid btn-sm" href="/dashboard/apps">Manage apps</a>
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">Overview</h1>
+          <p class="page-sub">Sign-ins across your applications, last 7 days.</p>
+        </div>
+        <div class="page-actions">
+          <a class="btn btn-ghost" href="/dashboard/apps"><i class="fa-solid fa-grip" aria-hidden="true"></i> Applications</a>
+          <a class="btn btn-solid" href="/dashboard/apps"><i class="fa-solid fa-plus" aria-hidden="true"></i> New app</a>
         </div>
       </div>
-      <section class="card activity-card mb-4" aria-labelledby="activityTitle"><div class="card-body"><div class="section-heading"><div><h2 class="h6" id="activityTitle">Sign-in activity</h2><p class="form-text">Initial OAuth token issues from retained records. UTC days. Expired records are not included.</p></div><select id="analyticsDays" class="form-control" aria-label="Activity period"><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></div><div id="activityChart" aria-live="polite"><%- include('partials/activity', { activity: dashboard.analytics }) %></div></div></section>
 
+      <section class="card panel mb-3" id="onboarding" <%= dashboard.apps.length ? 'hidden' : '' %>>
+        <div class="card-body d-flex align-items-center justify-content-between gap-3 flex-wrap">
+          <div>
+            <h2 class="panel-title">Create your first application</h2>
+            <p class="panel-sub">You get a client ID and secret, then point the app at <span class="mono">/oauth/authorize</span>.</p>
+          </div>
+          <a class="btn btn-solid btn-sm" href="/dashboard/apps"><i class="fa-solid fa-plus" aria-hidden="true"></i> New app</a>
+        </div>
+      </section>
+
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-label"><i class="fa-solid fa-cube" aria-hidden="true"></i> Applications</div>
+          <div class="metric-value" data-stat="apps"><%= dashboard.apps.length %></div>
+          <div class="metric-meta"><%= dashboard.apps.filter(app => app.status === 'disabled').length %> disabled</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Active apps</div>
+          <div class="metric-value" data-stat="active"><%= dashboard.apps.filter(app => app.status === 'active').length %></div>
+          <div class="metric-meta">accepting authorizations</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label"><i class="fa-solid fa-plug" aria-hidden="true"></i> Providers</div>
+          <div class="metric-value" data-stat="providers"><%= dashboard.apps.reduce((sum, app) => sum + (app.providers || []).filter(provider => provider.enabled).length, 0) %></div>
+          <div class="metric-meta">enabled across apps</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label"><i class="fa-solid fa-arrow-right-to-bracket" aria-hidden="true"></i> Sign-ins</div>
+          <div class="metric-value"><%= dashboard.analytics.total %></div>
+          <div class="metric-meta">last 7 days · UTC</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <section class="card" aria-labelledby="activityTitle">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title" id="activityTitle">Sign-in activity</h2>
+              <p class="panel-sub">Initial OAuth token issues from retained records.</p>
+            </div>
+            <select id="analyticsDays" class="form-control" aria-label="Activity period" style="width:auto;height:1.9rem;font-size:.76rem">
+              <option value="7">Last 7 days</option>
+              <option value="30">Last 30 days</option>
+            </select>
+          </div>
+          <div class="card-body">
+            <div id="activityChart" aria-live="polite"><%- include('partials/activity', { activity: dashboard.analytics }) %></div>
+          </div>
+        </section>
+
+        <div class="side-col">
+          <section class="card">
+            <div class="panel-head">
+              <h2 class="panel-title">Applications</h2>
+              <a class="btn btn-text btn-sm" href="/dashboard/apps">All</a>
+            </div>
+            <div class="card-body">
+              <% if (!dashboard.apps.length) { %>
+                <p class="list-empty">No applications yet.</p>
+              <% } else { %>
+                <ul class="list">
+                  <% dashboard.apps.slice(0, 4).forEach(app => { %>
+                  <li class="list-row">
+                    <div class="meta">
+                      <span class="monogram" style="width:1.9rem;height:1.9rem;border-radius:7px;font-size:.65rem" aria-hidden="true"><%= h.initials(app.name) %></span>
+                      <div>
+                        <div class="label"><a href="/dashboard/apps/<%= app._id %>" style="color:var(--text-1)"><%= app.name %></a></div>
+                        <div class="sub"><%= (app.redirectUrls || []).length %> redirect<%= (app.redirectUrls || []).length === 1 ? '' : 's' %> · <%= (app.scopes || []).length %> scope<%= (app.scopes || []).length === 1 ? '' : 's' %></div>
+                      </div>
+                    </div>
+                    <span class="badge <%= app.status === 'active' ? 'badge-success' : 'badge-danger' %>"><%= app.status %></span>
+                  </li>
+                  <% }) %>
+                </ul>
+              <% } %>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="panel-head"><h2 class="panel-title">Quick start</h2></div>
+            <div class="card-body">
+              <p class="panel-sub" style="margin-top:0">Point users at the authorization endpoint with a PKCE challenge.</p>
+              <pre style="margin:.6rem 0 0;padding:.7rem .8rem;background:var(--bg-1);border:1px solid var(--line);border-radius:6px;font-family:var(--font-mono);font-size:.72rem;line-height:1.7;color:var(--text-2);white-space:pre-wrap;overflow-wrap:anywhere">GET <%= origin %>/oauth/authorize
+  ?client_id=…
+  &amp;redirect_uri=…
+  &amp;code_challenge=…
+  &amp;code_challenge_method=S256</pre>
+              <a class="btn btn-ghost btn-sm mt-3" href="/dashboard/apps">Read the integration guide <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+            </div>
+          </section>
+        </div>
+      </div>
     </main>
   </div>
 
   <%- include('partials/data') %>
   <%- include('../partials/scripts') %>
-  <script src="/js/dashboard.js"></script>
+  <script src="/js/dashboard.js?v=6"></script>
 </body>
 </html>

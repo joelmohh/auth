@@ -152,6 +152,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 ] : []));
         }
 
+        $$('[data-new-app]').forEach(b => b.addEventListener('click', () => $('#newAppBtn').click()));
         $('#search').addEventListener('input', (e) => { st.q = e.target.value.trim().toLowerCase(); st.page = 1; render(); });
         $('#statusFilter').addEventListener('change', (e) => { st.status = e.target.value; st.page = 1; render(); });
         $('#sortBy').addEventListener('change', (e) => { st.sort = e.target.value; render(); });
@@ -210,6 +211,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         const card = body.closest('.card');
         const banDialog = $('#banDialog');
         const banPicker = makeDatepicker($('#banPicker'), { min: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10), inline: true });
+        if (!banPicker) {
+            const host = $('#banPicker');
+            host.replaceChildren();
+            const input = document.createElement('input');
+            input.type = 'date';
+            input.id = 'banUntilInput';
+            input.className = 'form-control';
+            input.min = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+            host.append(input);
+        }
         let pendingBan = null;
 
         function userRow({ user, scopes, banned, bannedUntil }) {
@@ -302,7 +313,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (!pendingBan) return;
             const btn = e.currentTarget;
             btn.disabled = true;
-            const until = banPicker?.getSelectedDates?.()[0];
+            const until = banPicker?.getSelectedDates?.()[0] || $('#banUntilInput')?.value;
             const rr = await send('POST', `/api/apps/${urlAppId}/users/${pendingBan.id}/ban`, until ? { bannedUntil: until } : {});
             btn.disabled = false;
             if (rr.success) banDialog.close();
@@ -339,11 +350,59 @@ document.addEventListener('DOMContentLoaded', async () => {
         $$('#redirectInputs .redirect-row').forEach(row => { Forms.feedback(row.querySelector('input'), 'Use an HTTPS URL, or HTTP on localhost. No fragments or wildcards.'); row.querySelector('button').addEventListener('click', () => { row.remove(); $('#redirectsForm').dispatchEvent(new Event('input', {bubbles:true})); $('#addRedirect').disabled = false; }); });
         $('#addRedirect').addEventListener('click', () => { addRedirect(); $$('#redirectInputs input').at(-1)?.focus(); $('#redirectsForm').dispatchEvent(new Event('input', {bubbles:true})); });
 
+        const previewRoot = $('[data-preview-root]');
+        function accentVars(hex) {
+            const base = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+            const mix = (channels, target, amount) => channels.map((channel) => Math.round(channel + (target - channel) * amount));
+            const toHex = (channels) => '#' + channels.map((channel) => channel.toString(16).padStart(2, '0')).join('');
+            const luminance = (0.299 * base[0] + 0.587 * base[1] + 0.114 * base[2]) / 255;
+            return { '--brand': hex, '--brand-strong': toHex(mix(base, 255, .22)), '--brand-ink': luminance > .62 ? '#101319' : '#ffffff' };
+        }
         function previewAppearance() {
-            const avatar = $('[data-preview-avatar]'); avatar.replaceChildren(); fillAvatar(avatar, app.name, $('#sLogo').value);
-            $('[data-preview-banner]').replaceChildren(); $('[data-preview-banner]').style.backgroundImage = ''; if ($('#sBanner').value) applyBanner($('[data-preview-banner]'), $('#sBanner').value);
+            if (!previewRoot) return;
+            const avatar = $('[data-preview-avatar]');
+            if (avatar) { avatar.replaceChildren(); fillAvatar(avatar, $('#sName')?.value || app.name, $('#sLogo').value); }
+            const nameEl = $('[data-preview-name]'); if (nameEl) nameEl.textContent = $('#sName')?.value || app.name;
+            const headlineEl = $('[data-preview-headline]'); if (headlineEl) headlineEl.textContent = $('#sHeadline').value.trim() || 'Sign in';
+            const taglineEl = $('[data-preview-tagline]'); if (taglineEl) taglineEl.textContent = $('#sTagline').value.trim() || 'Continue with your Auth Central account.';
+            const color = $('#sColor').value;
+            Object.entries(accentVars(color)).forEach(([key, value]) => previewRoot.style.setProperty(key, value));
+            const colorLabel = $('[data-color-value]'); if (colorLabel) colorLabel.textContent = color;
+            previewRoot.dataset.appearance = $('input[name=sMode]:checked')?.value || 'dark';
+            const banner = $('[data-preview-banner]');
+            if (banner) { banner.replaceChildren(); banner.style.backgroundImage = ''; if ($('#sBanner').value) applyBanner(banner, $('#sBanner').value); }
+            const aside = $('[data-preview-aside]');
+            if (aside) {
+                const DEFAULT_ASIDE = {
+                    headline: 'One identity for every app you ship.',
+                    text: 'Auth Central handles sign-up, sessions and OAuth2 consent, so each of your apps asks for the scopes it needs and nothing more.',
+                    points: [
+                        { title: 'You approve each scope', text: 'Apps only receive the fields you allow on the consent screen.' },
+                        { title: 'Refresh tokens rotate', text: 'A reused token revokes the whole chain, so a leak stays contained.' },
+                        { title: 'Access is revocable', text: 'Every session and app authorization can be cut from your account page.' }
+                    ]
+                };
+                $('[data-aside-preview-headline]').textContent = $('#sAsideHeadline').value.trim() || DEFAULT_ASIDE.headline;
+                $('[data-aside-preview-text]').textContent = $('#sAsideText').value.trim() || DEFAULT_ASIDE.text;
+                const code = $('[data-aside-preview-code]');
+                if (code) code.hidden = !$('#sAsideCode').checked;
+                const points = $$('[data-aside-title]').map((input) => ({ title: input.value.trim(), text: $(`[data-aside-text="${input.dataset.asideTitle}"]`).value.trim() })).filter((point) => point.title || point.text);
+                const list = $('[data-aside-preview-points]');
+                list.replaceChildren();
+                (points.length ? points : DEFAULT_ASIDE.points).forEach((point) => {
+                    const li = document.createElement('li');
+                    const strong = document.createElement('strong'); strong.textContent = point.title || '—';
+                    const span = document.createElement('span'); span.textContent = point.text || '';
+                    li.append(strong, span); list.append(li);
+                });
+            }
         }
         ['sLogo','sBanner'].forEach(id => $('#' + id).addEventListener('change', () => { if (Forms.imageUrl($('#' + id))) previewAppearance(); }));
+        ['sHeadline','sTagline','sColor','sName','sAsideHeadline','sAsideText'].forEach(id => { const el = $('#' + id); if (el) el.addEventListener('input', previewAppearance); });
+        ['sAsideCode'].forEach(id => { const el = $('#' + id); if (el) el.addEventListener('change', previewAppearance); });
+        $$('[data-aside-title],[data-aside-text]').forEach((input) => input.addEventListener('input', previewAppearance));
+        $$('input[name=sMode]').forEach(radio => radio.addEventListener('change', previewAppearance));
+        previewAppearance();
 
 
 
@@ -382,13 +441,22 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         $('#appearanceForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            Forms.imageUrl($('#sLogo')); Forms.imageUrl($('#sBanner'));
+            Forms.imageUrl($('#sLogo')); Forms.imageUrl($('#sBanner')); Forms.imageUrl($('#sSupport'));
             if (!Validate.group(e.target)) return;
-            const rr = await send('PATCH', `/api/apps/${urlAppId}`, { theme: { ...app.theme,
-                logoUrl: $('#sLogo').value.trim(), bannerUrl: $('#sBanner').value.trim(),
+            const rr = await send('PATCH', `/api/apps/${urlAppId}`, { theme: {
+                logoUrl: $('#sLogo').value.trim(),
+                bannerUrl: $('#sBanner').value.trim(),
+                supportUrl: $('#sSupport').value.trim(),
+                headline: $('#sHeadline').value.trim(),
+                tagline: $('#sTagline').value.trim(),
                 primaryColor: $('#sColor').value,
-                darkMode: $('#sDark').checked
+                darkMode: ($('input[name=sMode]:checked')?.value || 'dark') === 'dark',
+                asideHeadline: $('#sAsideHeadline').value.trim(),
+                asideText: $('#sAsideText').value.trim(),
+                asideCode: $('#sAsideCode').checked,
+                asidePoints: $$('[data-aside-title]').map((input) => ({ title: input.value.trim(), text: $(`[data-aside-text="${input.dataset.asideTitle}"]`).value.trim() })).filter((point) => point.title || point.text)
             } });
+            if (rr.success && rr.data?.theme) app.theme = rr.data.theme;
             showToast(rr.message, rr.success ? 'success' : 'error');
         });
 
@@ -427,6 +495,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         $$('#profileForm input, #profileForm textarea').forEach(input => { input.dataset.apiField = ({pDisplayName:'profile.displayName',pBio:'profile.bio',pPhone:'phone',pBirthDate:'birthDate',pAvatar:'profile.avatarUrl',pBanner:'profile.bannerUrl'})[input.id]; Forms.feedback(input, input.type === 'url' ? 'Use an HTTPS image URL.' : 'Check this value.'); });
 
         const birthPicker = makeDatepicker($('#pBirthDate'), { min: '1900-01-01', max: new Date().toISOString().slice(0, 10) });
+        if (!birthPicker) $('#pBirthDate').type = 'date';
         if (user.birthDate) birthPicker?.setSelectedDates([String(user.birthDate).slice(0, 10)]);
 
         $('#profileForm').addEventListener('submit', async (e) => {
@@ -498,6 +567,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
+    $$('input[type=file]').forEach(input => input.addEventListener('change', () => {
+        const label = $(`[data-file-name="${input.id}"]`);
+        if (label) label.textContent = input.files[0]?.name || 'No file selected';
+    }));
+
     $$('[data-image-upload]').forEach(button => button.addEventListener('click', async () => {
         const id = button.dataset.imageUpload;
         const input = $('#' + id + 'File');
@@ -513,6 +587,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         status.textContent = result.message || 'Upload failed.';
         if (!result.success) return;
         $('#' + id).value = result.data.url; input.value = '';
+        const fileLabel = $(`[data-file-name="${id}File"]`); if (fileLabel) fileLabel.textContent = 'No file selected';
         const form = input.closest('form');
         const prior = JSON.parse(form.dataset.snapshot || '[]');
         prior.forEach(entry => { if (entry[0] === id) entry[1] = result.data.url; if (entry[0] === id + 'File') entry[1] = ''; });
@@ -561,16 +636,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
                 const details = [...main.children].filter(el => el !== section);
         function showIntegration() {
-            const hash = location.hash;
-            const tool = ['#docs','#playground'].includes(hash);
-            details.forEach(el => el.hidden = tool);
+            const hash = ['#docs','#playground'].includes(location.hash) ? location.hash : '#docs';
+            details.forEach(el => el.hidden = Boolean(location.hash));
             $('#docs',section).hidden = hash !== '#docs';
             $('#playground',section).hidden = hash !== '#playground';
-            if (!tool) {
-                let intro = $('#integrationIntro');
-                if (!intro) { intro = document.createElement('p'); intro.id = 'integrationIntro'; intro.className = 'text-secondary mb-0'; intro.textContent = 'Get app-specific integration instructions or test an OAuth request.'; $('.card-body',section).append(intro); }
-                intro.hidden = false;
-            } else { $('#integrationIntro')?.setAttribute('hidden',''); }
+            $('#integrationIntro')?.setAttribute('hidden','');
             $$('.nav-link[data-app-link]').forEach(link => { const active = link.pathname === location.pathname && link.hash === hash; link.classList.toggle('active',active); if (active) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current'); });
             $$('.integration-tabs a',section).forEach(link => { link.classList.toggle('theme-brand',link.hash === hash); link.classList.toggle('btn-solid',link.hash === hash); });
         }

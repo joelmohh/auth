@@ -37,9 +37,6 @@ git clone https://github.com/joelmohh/auth
 4. Run it with `node app.js`
 5. Try it on `http://localhost:3000` or your chosen port.
 
-## Testing
-Check [DOCS.md](DOCS.md) for the full testing guide: setup from scratch, how to test every flow and what to expect at each step.
-
 ## Want to try it out?
 Try it at [auth.joelmo.dev](https://auth.joelmo.dev)
 

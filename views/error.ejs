@@ -1,18 +1,25 @@
 <!DOCTYPE html>
 <html lang="en">
 <%- include('partials/head', { title: title || 'Error' }) %>
-<body>
-  <main class="container min-vh-100 d-flex align-items-center justify-content-center py-4">
-    <div class="card auth-card shadow w-100 text-center">
-      <div class="card-body p-4 p-md-5">
-        <div class="d-flex justify-content-center mb-4"><%- include('partials/brand') %></div>
-        <p class="display-6 fw-bold mb-1" style="color:var(--brand-strong)"><%= status %></p>
-        <h1 class="h5 mb-2"><%= title %></h1>
-        <p class="text-secondary mb-4"><%= message %></p>
-        <a href="/" class="btn theme-brand btn-solid">Back to home</a>
+<body class="auth-body" data-page="error">
+  <div class="auth-shell solo">
+    <main class="auth-main">
+      <%- include('partials/brand') %>
+      <div class="auth-form">
+        <p class="mono" style="color:var(--text-3);font-size:.8rem">HTTP <%= status %></p>
+        <h1 class="auth-title" style="margin-top:.35rem"><%= title %></h1>
+        <p class="auth-lede"><%= message %></p>
+        <div class="d-flex gap-2 mt-4">
+          <a href="/" class="btn btn-solid"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to sign in</a>
+          <a href="/dashboard" class="btn btn-ghost">Dashboard</a>
+        </div>
       </div>
-    </div>
-  </main>
+      <footer class="auth-foot">
+        <a href="/terms">Terms</a><span class="sep"></span><a href="/privacy">Privacy</a>
+        <span class="push mono">auth.joelmo.dev</span>
+      </footer>
+    </main>
+  </div>
   <%- include('partials/scripts') %>
 </body>
 </html>

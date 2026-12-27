@@ -20,6 +20,50 @@ function imageUrl(value) {
     try { const url = new URL(value); return url.protocol === 'https:' ? url.href : ''; } catch { return ''; }
 }
 
+const DEFAULT_ASIDE = {
+    headline: 'One identity for every app you ship.',
+    text: 'Auth Central handles sign-up, sessions and OAuth2 consent, so each of your apps asks for the scopes it needs and nothing more.',
+    points: [
+        { title: 'You approve each scope', text: 'Apps only receive the fields you allow on the consent screen.' },
+        { title: 'Refresh tokens rotate', text: 'A reused token revokes the whole chain, so a leak stays contained.' },
+        { title: 'Access is revocable', text: 'Every session and app authorization can be cut from your account page.' }
+    ]
+};
+
+function appTheme(app) {
+    const theme = app && app.theme ? app.theme : {};
+    const hex = /^#[0-9a-f]{6}$/i.test(String(theme.primaryColor || '')) ? String(theme.primaryColor) : '';
+    const rgb = value => [parseInt(value.slice(1, 3), 16), parseInt(value.slice(3, 5), 16), parseInt(value.slice(5, 7), 16)];
+    const mix = (channels, target, amount) => channels.map(channel => Math.round(channel + (target - channel) * amount));
+    const toHex = channels => '#' + channels.map(channel => channel.toString(16).padStart(2, '0')).join('');
+    let css = '';
+    if (hex) {
+        const base = rgb(hex);
+        const luminance = (0.299 * base[0] + 0.587 * base[1] + 0.114 * base[2]) / 255;
+        css = `--brand:${hex};--brand-strong:${toHex(mix(base, 255, .22))};--brand-ink:${luminance > .62 ? '#101319' : '#ffffff'};--brand-soft:rgba(${base.join(',')},.12);--brand-line:rgba(${base.join(',')},.35);`;
+    }
+    const asidePoints = (Array.isArray(theme.asidePoints) ? theme.asidePoints : [])
+        .map(point => ({ title: String(point?.title || '').trim().slice(0, 40), text: String(point?.text || '').trim().slice(0, 120) }))
+        .filter(point => point.title || point.text)
+        .slice(0, 3);
+    return {
+        accent: hex,
+        mode: theme.darkMode === false ? 'light' : 'dark',
+        logo: imageUrl(theme.logoUrl),
+        banner: imageUrl(theme.bannerUrl),
+        support: imageUrl(theme.supportUrl),
+        headline: String(theme.headline || '').trim().slice(0, 80),
+        tagline: String(theme.tagline || '').trim().slice(0, 160),
+        aside: {
+            headline: String(theme.asideHeadline || '').trim().slice(0, 80) || DEFAULT_ASIDE.headline,
+            text: String(theme.asideText || '').trim().slice(0, 240) || DEFAULT_ASIDE.text,
+            showCode: theme.asideCode !== false,
+            points: asidePoints.length ? asidePoints : DEFAULT_ASIDE.points
+        },
+        css
+    };
+}
+
 function helpers() {
     return {
         imageUrl,
@@ -67,4 +111,4 @@ async function load(req) {
     return JSON.parse(JSON.stringify(data));
 }
 
-module.exports = { load, helpers };
+module.exports = { load, helpers, appTheme };
