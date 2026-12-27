@@ -27,10 +27,15 @@
     "mongoose": "^9.8.1",
     "nodemailer": "^10.0.12",
     "nodemon": "^3.1.14",
-    "sharp": "^0.34.5"
+    "sharp": "^0.35.6"
+  },
+  "overrides": {
+    "minimatch": "^11.0.27",
+    "mongodb": "^7.9.0"
   },
   "allowScripts": {
-    "bcrypt@6.0.0": true
+    "bcrypt@6.0.0": true,
+    "sharp": true
   },
   "engines": {
     "node": ">=20.19.0"

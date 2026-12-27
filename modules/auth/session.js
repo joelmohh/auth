@@ -139,7 +139,7 @@ async function issueSession(user, req, res, type = 'default', appId = null) {
         userId: user._id,
         refreshToken: hashToken(refreshToken),
         userAgent: req.headers['user-agent'] || '',
-        ip: req.headers['cf-connectiong-ip'] || req.ip || 'unknown',
+        ip: req.headers['cf-connecting-ip'] || req.ip || 'unknown',
         type,
         appId
     })
@@ -155,7 +155,7 @@ async function issueAppTokens(user, req, appId, grant, rotatedFrom = null) {
         userId: user._id,
         refreshToken: hashToken(refreshToken),
         userAgent: req.headers['user-agent'] || '',
-        ip: req.headers['cf-connectiong-ip'] || req.ip || 'unknown',
+        ip: req.headers['cf-connecting-ip'] || req.ip || 'unknown',
         type: 'out',
         appId
     });
